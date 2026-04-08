@@ -1,0 +1,883 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>Health UW Automation</title>
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{
+  --bg:#0F1117;--surface:#181C27;--surface2:#1E2333;--border:#252B3B;--border2:#2E3550;
+  --accent:#3B82F6;--accent2:#6366F1;--success:#22C55E;--warning:#F59E0B;--danger:#EF4444;--info:#06B6D4;
+  --text:#E8EBF0;--muted:#8892A4;--faint:#4A5568;
+  --sidebar:240px;--topbar:52px
+}
+body{font-family:'Sora',sans-serif;background:var(--bg);color:var(--text);font-size:13px;height:100vh;overflow:hidden}
+a{color:var(--accent);text-decoration:none}button{cursor:pointer;font-family:inherit}
+.mono{font-family:'IBM Plex Mono',monospace}
+
+/* Layout */
+.app{display:flex;height:100vh}
+.sidebar{width:var(--sidebar);background:var(--surface);border-right:1px solid var(--border);display:flex;flex-direction:column;flex-shrink:0}
+.main{flex:1;display:flex;flex-direction:column;overflow:hidden}
+.topbar{height:var(--topbar);border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;padding:0 20px;flex-shrink:0;background:var(--surface)}
+.content{flex:1;overflow-y:auto;padding:20px;background:var(--bg)}
+
+/* Sidebar */
+.sb-brand{padding:18px 16px;border-bottom:1px solid var(--border)}
+.sb-brand h1{font-size:16px;font-weight:600;letter-spacing:-0.3px}
+.sb-brand h1 span{color:var(--accent)}
+.sb-brand p{font-size:10px;color:var(--muted);margin-top:3px;text-transform:uppercase;letter-spacing:1px}
+.sb-nav{flex:1;padding:10px 8px;overflow-y:auto}
+.nav-section{font-size:9px;color:var(--faint);text-transform:uppercase;letter-spacing:1.5px;padding:10px 10px 4px}
+.nav-item{display:flex;align-items:center;gap:9px;padding:8px 10px;border-radius:8px;color:var(--muted);font-size:12px;font-weight:500;cursor:pointer;transition:all 0.12s;margin-bottom:1px}
+.nav-item:hover{background:var(--surface2);color:var(--text)}
+.nav-item.active{background:rgba(59,130,246,0.12);color:var(--accent)}
+.nav-item .ico{width:16px;text-align:center;font-size:14px}
+.sb-footer{padding:12px 14px;border-top:1px solid var(--border)}
+.sb-user{display:flex;align-items:center;gap:8px}
+.sb-avatar{width:28px;height:28px;border-radius:50%;background:var(--accent2);display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:600;flex-shrink:0}
+.sb-user-info{flex:1;min-width:0}
+.sb-user-name{font-size:12px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sb-user-role{font-size:10px;color:var(--muted)}
+.logout-btn{background:none;border:none;color:var(--muted);font-size:16px;padding:4px;border-radius:4px;transition:color 0.15s}
+.logout-btn:hover{color:var(--danger)}
+
+/* Topbar */
+.topbar h2{font-size:14px;font-weight:600}
+.topbar-right{display:flex;align-items:center;gap:10px}
+
+/* Buttons */
+.btn{display:inline-flex;align-items:center;gap:6px;padding:7px 14px;border-radius:7px;font-size:12px;font-weight:600;border:none;transition:all 0.12s;white-space:nowrap}
+.btn-primary{background:var(--accent);color:#fff}.btn-primary:hover{background:#2563EB}
+.btn-success{background:var(--success);color:#fff}.btn-success:hover{background:#16A34A}
+.btn-danger{background:var(--danger);color:#fff}.btn-danger:hover{background:#DC2626}
+.btn-outline{background:transparent;border:1px solid var(--border2);color:var(--text)}.btn-outline:hover{border-color:var(--accent);color:var(--accent)}
+.btn-ghost{background:transparent;border:none;color:var(--muted)}.btn-ghost:hover{color:var(--text)}
+.btn-sm{padding:5px 10px;font-size:11px}
+.btn:disabled{opacity:0.5;cursor:not-allowed}
+
+/* Badges */
+.badge{display:inline-flex;align-items:center;padding:2px 8px;border-radius:20px;font-size:10px;font-weight:600;letter-spacing:0.3px}
+.badge-success{background:rgba(34,197,94,0.12);color:#4ADE80}
+.badge-danger{background:rgba(239,68,68,0.12);color:#FCA5A5}
+.badge-warning{background:rgba(245,158,11,0.12);color:#FCD34D}
+.badge-info{background:rgba(6,182,212,0.12);color:#67E8F9}
+.badge-purple{background:rgba(99,102,241,0.12);color:#A5B4FC}
+.badge-neutral{background:var(--surface2);color:var(--muted)}
+
+/* Cards */
+.card{background:var(--surface);border:1px solid var(--border);border-radius:12px;margin-bottom:16px}
+.card-header{padding:14px 18px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between}
+.card-header h3{font-size:13px;font-weight:600}
+.card-body{padding:16px 18px}
+
+/* Stat cards */
+.stats-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:16px}
+.stat-card{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:16px 18px}
+.stat-label{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:0.8px;font-weight:500}
+.stat-value{font-size:26px;font-weight:600;font-family:'IBM Plex Mono',monospace;margin-top:6px;letter-spacing:-1px}
+.stat-sub{font-size:11px;color:var(--muted);margin-top:3px}
+
+/* Table */
+.table-wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse}
+th{text-align:left;padding:8px 12px;font-size:10px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:0.5px;border-bottom:1px solid var(--border);background:var(--surface2)}
+td{padding:10px 12px;font-size:12px;border-bottom:1px solid var(--border)}
+tr:last-child td{border-bottom:none}
+tr.clickable{cursor:pointer;transition:background 0.1s}
+tr.clickable:hover td{background:var(--surface2)}
+
+/* Forms */
+.form-row{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:14px}
+.form-row.cols-3{grid-template-columns:1fr 1fr 1fr}
+.form-group{margin-bottom:14px}
+.form-group label{display:block;font-size:11px;font-weight:500;color:var(--muted);margin-bottom:5px;text-transform:uppercase;letter-spacing:0.5px}
+.form-control{width:100%;padding:9px 12px;background:var(--bg);border:1px solid var(--border);border-radius:7px;color:var(--text);font-family:'Sora',sans-serif;font-size:12px;transition:border-color 0.12s}
+.form-control:focus{outline:none;border-color:var(--accent)}
+select.form-control{appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='10' fill='%238892A4' viewBox='0 0 16 16'%3E%3Cpath d='M8 11L3 6h10l-5 5z'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 10px center;padding-right:28px}
+textarea.form-control{resize:vertical;min-height:70px}
+
+/* Upload zone */
+.upload-zone{border:2px dashed var(--border2);border-radius:10px;padding:28px;text-align:center;cursor:pointer;transition:all 0.15s;background:var(--surface)}
+.upload-zone:hover,.upload-zone.over{border-color:var(--accent);background:rgba(59,130,246,0.04)}
+.upload-zone p{color:var(--muted);font-size:12px;margin-top:6px}
+.doc-item{display:flex;align-items:center;gap:10px;padding:9px 12px;background:var(--surface2);border-radius:8px;margin-bottom:6px}
+.doc-icon{font-size:18px;flex-shrink:0}
+.doc-info{flex:1;min-width:0}
+.doc-name{font-size:12px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.doc-meta{font-size:10px;color:var(--muted)}
+.doc-remove{background:none;border:none;color:var(--faint);cursor:pointer;padding:2px 5px;border-radius:4px;font-size:14px;transition:color 0.12s}
+.doc-remove:hover{color:var(--danger)}
+
+/* Medical data grid */
+.med-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.med-card{background:var(--surface2);border-radius:9px;padding:12px 14px}
+.med-title{font-size:10px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:0.8px;margin-bottom:8px}
+.med-row{display:flex;justify-content:space-between;align-items:center;padding:3px 0}
+.med-key{font-size:11px;color:var(--muted)}
+.med-val{font-size:11px;font-family:'IBM Plex Mono',monospace;font-weight:500}
+
+/* Timeline */
+.timeline{padding:4px 0}
+.tl-item{display:flex;gap:12px;padding:8px 0;position:relative}
+.tl-dot{width:8px;height:8px;border-radius:50%;background:var(--accent);flex-shrink:0;margin-top:4px}
+.tl-dot.done{background:var(--success)}
+.tl-dot.reject{background:var(--danger)}
+.tl-dot.refer{background:var(--warning)}
+.tl-line{position:absolute;left:3px;top:16px;width:1px;height:100%;background:var(--border);z-index:0}
+.tl-content{flex:1}
+.tl-state{font-size:12px;font-weight:500}
+.tl-meta{font-size:10px;color:var(--muted);margin-top:2px}
+
+/* Decision box */
+.decision-box{border-radius:10px;padding:16px 18px;margin-bottom:12px;border:1px solid}
+.decision-approve{background:rgba(34,197,94,0.08);border-color:rgba(34,197,94,0.2)}
+.decision-reject{background:rgba(239,68,68,0.08);border-color:rgba(239,68,68,0.2)}
+.decision-counter{background:rgba(245,158,11,0.08);border-color:rgba(245,158,11,0.2)}
+.decision-refer{background:rgba(6,182,212,0.08);border-color:rgba(6,182,212,0.2)}
+.decision-label{font-size:18px;font-weight:600;font-family:'IBM Plex Mono',monospace}
+
+/* Modal */
+.modal-bg{display:none;position:fixed;inset:0;background:rgba(0,0,0,0.6);z-index:100;align-items:center;justify-content:center}
+.modal-bg.open{display:flex}
+.modal{background:var(--surface);border:1px solid var(--border);border-radius:14px;width:640px;max-height:88vh;overflow-y:auto}
+.modal-header{padding:16px 20px;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center}
+.modal-header h3{font-size:14px;font-weight:600}
+.modal-body{padding:20px}
+.modal-footer{padding:14px 20px;border-top:1px solid var(--border);display:flex;justify-content:flex-end;gap:8px}
+.close-btn{background:none;border:none;color:var(--muted);font-size:18px;cursor:pointer;padding:2px 6px;border-radius:4px}
+.close-btn:hover{color:var(--text)}
+
+/* Toast */
+.toast{position:fixed;bottom:20px;right:20px;padding:11px 18px;border-radius:9px;font-size:12px;font-weight:500;z-index:999;animation:toastIn 0.25s ease;max-width:320px;border:1px solid}
+.toast-success{background:rgba(34,197,94,0.12);color:#4ADE80;border-color:rgba(34,197,94,0.2)}
+.toast-error{background:rgba(239,68,68,0.12);color:#FCA5A5;border-color:rgba(239,68,68,0.2)}
+.toast-info{background:rgba(59,130,246,0.12);color:#93C5FD;border-color:rgba(59,130,246,0.2)}
+@keyframes toastIn{from{transform:translateY(10px);opacity:0}to{transform:translateY(0);opacity:1}}
+
+/* Empty / loading */
+.empty{text-align:center;padding:40px 20px;color:var(--muted)}
+.empty .ico{font-size:36px;margin-bottom:10px}
+.spinner{display:flex;align-items:center;justify-content:center;padding:32px}
+.spin{width:24px;height:24px;border:2px solid var(--border);border-top-color:var(--accent);border-radius:50%;animation:spin 0.7s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* Flag pills */
+.flag-list{display:flex;flex-direction:column;gap:5px}
+.flag-item{display:flex;align-items:center;gap:8px;font-size:11px;padding:5px 9px;border-radius:6px}
+.flag-reject{background:rgba(239,68,68,0.08);color:#FCA5A5}
+.flag-counter{background:rgba(245,158,11,0.08);color:#FCD34D}
+.flag-refer{background:rgba(6,182,212,0.08);color:#67E8F9}
+.flag-loading{background:rgba(99,102,241,0.08);color:#A5B4FC}
+
+/* Processing overlay */
+.proc-overlay{position:fixed;inset:0;background:rgba(0,0,0,0.7);z-index:200;display:none;align-items:center;justify-content:center;flex-direction:column;gap:14px}
+.proc-overlay.show{display:flex}
+.proc-card{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:32px 40px;text-align:center}
+.proc-card h3{font-size:15px;font-weight:600;margin-bottom:6px}
+.proc-card p{font-size:12px;color:var(--muted)}
+.proc-spin{width:36px;height:36px;border:3px solid var(--border);border-top-color:var(--accent);border-radius:50%;animation:spin 0.8s linear infinite;margin:0 auto 16px}
+
+/* Scrollbar */
+::-webkit-scrollbar{width:5px;height:5px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:var(--border2);border-radius:3px}
+</style>
+</head>
+<body>
+<div class="app">
+
+<!-- Sidebar -->
+<div class="sidebar">
+  <div class="sb-brand">
+    <h1>Health <span>UW</span></h1>
+    <p>Underwriting Platform</p>
+  </div>
+  <nav class="sb-nav">
+    <div class="nav-section">Main</div>
+    <div class="nav-item active" onclick="nav('dashboard')" id="nav-dashboard">
+      <span class="ico">◈</span> Dashboard
+    </div>
+    <div class="nav-section">Operations</div>
+    <div class="nav-item" onclick="nav('proposals')" id="nav-proposals">
+      <span class="ico">⊞</span> All Proposals
+    </div>
+    <div class="nav-item" onclick="nav('new-proposal')" id="nav-new-proposal">
+      <span class="ico">＋</span> New Proposal
+    </div>
+    <div class="nav-item" onclick="nav('referred')" id="nav-referred">
+      <span class="ico">◎</span> Referred Cases
+    </div>
+    <div class="nav-section">Masters</div>
+    <div class="nav-item" onclick="nav('uw-rules')" id="nav-uw-rules">
+      <span class="ico">⚙</span> UW Rules
+    </div>
+  </nav>
+  <div class="sb-footer">
+    <div class="sb-user">
+      <div class="sb-avatar" id="sbAvatar">A</div>
+      <div class="sb-user-info">
+        <div class="sb-user-name" id="sbName">Loading…</div>
+        <div class="sb-user-role" id="sbRole"></div>
+      </div>
+      <button class="logout-btn" onclick="logout()" title="Logout">⏏</button>
+    </div>
+  </div>
+</div>
+
+<!-- Main -->
+<div class="main">
+  <div class="topbar">
+    <h2 id="pageTitle">Dashboard</h2>
+    <div class="topbar-right">
+      <button class="btn btn-primary btn-sm" onclick="nav('new-proposal')">＋ New Proposal</button>
+    </div>
+  </div>
+  <div class="content" id="content">
+    <div class="spinner"><div class="spin"></div></div>
+  </div>
+</div>
+
+</div>
+
+<!-- Processing overlay -->
+<div class="proc-overlay" id="procOverlay">
+  <div class="proc-card">
+    <div class="proc-spin"></div>
+    <h3>AI Extraction in Progress</h3>
+    <p id="procMsg">Amazon Nova is reading the PPHC report…</p>
+  </div>
+</div>
+
+<!-- Modal -->
+<div class="modal-bg" id="modalBg" onclick="closeModal(event)">
+  <div class="modal" id="modal">
+    <div class="modal-header">
+      <h3 id="modalTitle">Modal</h3>
+      <button class="close-btn" onclick="closeModalDirect()">✕</button>
+    </div>
+    <div class="modal-body" id="modalBody"></div>
+    <div class="modal-footer" id="modalFooter"></div>
+  </div>
+</div>
+
+<script>
+const API = '';
+let currentUser = null;
+let currentPage = 'dashboard';
+let allWorkflows = [];
+
+// ── Boot ──
+async function boot() {
+  try {
+    const r = await fetch(`${API}/api/auth/me`, { credentials:'include' });
+    if (!r.ok) { window.location.href='/login.html'; return; }
+    const d = await r.json();
+    currentUser = d.user;
+    document.getElementById('sbName').textContent  = currentUser.name;
+    document.getElementById('sbRole').textContent  = currentUser.role;
+    document.getElementById('sbAvatar').textContent= currentUser.name?.[0]?.toUpperCase() || 'U';
+    nav('dashboard');
+  } catch(e) { window.location.href='/login.html'; }
+}
+
+async function logout() {
+  await fetch(`${API}/api/auth/logout`, { method:'POST', credentials:'include' });
+  window.location.href='/login.html';
+}
+
+// ── Navigation ──
+function nav(page, params={}) {
+  currentPage = page;
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  const navEl = document.getElementById(`nav-${page}`);
+  if (navEl) navEl.classList.add('active');
+  const titles = { dashboard:'Dashboard', proposals:'All Proposals', 'new-proposal':'New Proposal', referred:'Referred Cases', 'uw-rules':'UW Rules', 'workflow-detail':'Workflow Detail' };
+  document.getElementById('pageTitle').textContent = titles[page] || page;
+  const pages = { dashboard: renderDashboard, proposals: renderProposals, 'new-proposal': renderNewProposal, referred: renderReferred, 'uw-rules': renderUWRules };
+  if (pages[page]) pages[page](params);
+  else if (page === 'workflow-detail') renderWorkflowDetail(params.id);
+}
+
+// ── Toast ──
+function toast(msg, type='info') {
+  const t = document.createElement('div');
+  t.className = `toast toast-${type}`;
+  t.textContent = msg;
+  document.body.appendChild(t);
+  setTimeout(() => t.remove(), 3500);
+}
+
+// ── Modal ──
+function openModal(title, body, footer='') {
+  document.getElementById('modalTitle').textContent = title;
+  document.getElementById('modalBody').innerHTML = body;
+  document.getElementById('modalFooter').innerHTML = footer;
+  document.getElementById('modalBg').classList.add('open');
+}
+function closeModal(e) { if(e.target===document.getElementById('modalBg')) closeModalDirect(); }
+function closeModalDirect() { document.getElementById('modalBg').classList.remove('open'); }
+
+// ── API helpers ──
+async function api(method, path, body) {
+  const opts = { method, credentials:'include', headers:{} };
+  if (body) { opts.headers['Content-Type']='application/json'; opts.body=JSON.stringify(body); }
+  const r = await fetch(`${API}${path}`, opts);
+  const d = await r.json();
+  if (!r.ok) throw new Error(d.error || `HTTP ${r.status}`);
+  return d;
+}
+
+// ── Decision helpers ──
+function decisionBadge(d) {
+  const map = { approve:'badge-success', auto_approved:'badge-success', uw_approved:'badge-success', policy_issued:'badge-success', reject:'badge-danger', auto_rejected:'badge-danger', uw_rejected:'badge-danger', counter_offer:'badge-warning', counter_offered:'badge-warning', refer:'badge-info', referred:'badge-info', uw_reviewing:'badge-info' };
+  const label = { approve:'Approve', auto_approved:'Auto Approved', uw_approved:'UW Approved', policy_issued:'Policy Issued', reject:'Reject', auto_rejected:'Auto Rejected', uw_rejected:'UW Rejected', counter_offer:'Counter Offer', counter_offered:'Counter Offer', refer:'Refer', referred:'Referred', uw_reviewing:'Under Review', created:'Created', pending_docs:'Pending Docs', docs_uploaded:'Docs Uploaded', ai_processing:'Processing', ai_done:'AI Done', rule_done:'Decided' };
+  const cls = map[d] || 'badge-neutral';
+  return `<span class="badge ${cls}">${label[d] || d}</span>`;
+}
+
+function decisionBoxClass(d) {
+  if(['approve','auto_approved','uw_approved','policy_issued'].includes(d)) return 'decision-approve';
+  if(['reject','auto_rejected','uw_rejected'].includes(d)) return 'decision-reject';
+  if(['counter_offer','counter_offered'].includes(d)) return 'decision-counter';
+  return 'decision-refer';
+}
+
+function flagClass(type) {
+  const m = { reject:'flag-reject', counter:'flag-counter', refer:'flag-refer', loading:'flag-loading' };
+  return m[type] || 'flag-neutral';
+}
+
+function fmt(n) { return new Intl.NumberFormat('en-IN').format(n); }
+function fmtDate(s) { if(!s) return '—'; return new Date(s).toLocaleString('en-IN',{day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'}); }
+
+// ══════════════════════════════════════════
+// DASHBOARD
+// ══════════════════════════════════════════
+async function renderDashboard() {
+  const c = document.getElementById('content');
+  c.innerHTML = '<div class="spinner"><div class="spin"></div></div>';
+  try {
+    const [stats, wfRes] = await Promise.all([
+      api('GET', '/api/analytics'),
+      api('GET', '/api/workflows?limit=8'),
+    ]);
+    allWorkflows = wfRes.data;
+
+    c.innerHTML = `
+    <div class="stats-grid">
+      <div class="stat-card"><div class="stat-label">Total Proposals</div><div class="stat-value">${stats.total}</div><div class="stat-sub">All time</div></div>
+      <div class="stat-card"><div class="stat-label">Approved</div><div class="stat-value" style="color:var(--success)">${stats.approved}</div><div class="stat-sub">Auto + UW approved</div></div>
+      <div class="stat-card"><div class="stat-label">Referred</div><div class="stat-value" style="color:var(--info)">${stats.referred}</div><div class="stat-sub">Awaiting UW review</div></div>
+      <div class="stat-card"><div class="stat-label">Avg TAT</div><div class="stat-value">${stats.avg_tat_hrs}h</div><div class="stat-sub">Hours per case</div></div>
+    </div>
+    <div class="card">
+      <div class="card-header"><h3>Recent Proposals</h3><button class="btn btn-ghost btn-sm" onclick="nav('proposals')">View all →</button></div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Proposal ID</th><th>Name</th><th>Age</th><th>Sum Insured</th><th>Status</th><th>Decision</th><th>Created</th></tr></thead>
+          <tbody id="dashTable"></tbody>
+        </table>
+      </div>
+    </div>`;
+    const tbody = document.getElementById('dashTable');
+    if (!allWorkflows.length) { tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;color:var(--muted);padding:20px">No proposals yet</td></tr>'; return; }
+    tbody.innerHTML = allWorkflows.map(w => `
+      <tr class="clickable" onclick="nav('workflow-detail',{id:'${w.id}'})">
+        <td class="mono" style="font-size:11px">${w.proposal_id}</td>
+        <td style="font-weight:500">${w.proposer_name}</td>
+        <td>${w.age}</td>
+        <td>₹${fmt(w.sum_insured)}</td>
+        <td>${decisionBadge(w.state)}</td>
+        <td>${w.rule_result?.decision ? decisionBadge(w.rule_result.decision) : '<span class="badge badge-neutral">—</span>'}</td>
+        <td style="color:var(--muted)">${fmtDate(w.created_at)}</td>
+      </tr>`).join('');
+  } catch(e) { c.innerHTML = `<div class="empty"><div class="ico">⚠</div>${e.message}</div>`; }
+}
+
+// ══════════════════════════════════════════
+// ALL PROPOSALS
+// ══════════════════════════════════════════
+async function renderProposals(params={}) {
+  const c = document.getElementById('content');
+  c.innerHTML = `
+    <div class="card" style="margin-bottom:14px">
+      <div class="card-body" style="padding:12px 16px;display:flex;gap:10px;align-items:center">
+        <input class="form-control" style="max-width:260px" placeholder="Search name / proposal ID…" id="srchInput" oninput="debounceSearch()">
+        <select class="form-control" style="max-width:180px" id="stateFilter" onchange="loadProposals()">
+          <option value="">All states</option>
+          <option value="pending_docs">Pending Docs</option>
+          <option value="docs_uploaded">Docs Uploaded</option>
+          <option value="auto_approved">Auto Approved</option>
+          <option value="auto_rejected">Auto Rejected</option>
+          <option value="counter_offered">Counter Offer</option>
+          <option value="referred">Referred</option>
+          <option value="uw_reviewing">UW Reviewing</option>
+          <option value="uw_approved">UW Approved</option>
+          <option value="uw_rejected">UW Rejected</option>
+          <option value="policy_issued">Policy Issued</option>
+        </select>
+        <button class="btn btn-primary btn-sm" onclick="nav('new-proposal')">＋ New</button>
+      </div>
+    </div>
+    <div class="card">
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Proposal ID</th><th>Name</th><th>Age</th><th>Product</th><th>Sum Insured</th><th>Status</th><th>Decision</th><th>Created</th></tr></thead>
+          <tbody id="propTable"><tr><td colspan="8" style="text-align:center;padding:20px"><div class="spin" style="margin:auto"></div></td></tr></tbody>
+        </table>
+      </div>
+    </div>`;
+  if (params.state) document.getElementById('stateFilter').value = params.state;
+  loadProposals();
+}
+
+let searchTimer;
+function debounceSearch() { clearTimeout(searchTimer); searchTimer = setTimeout(loadProposals, 300); }
+
+async function loadProposals() {
+  const search = document.getElementById('srchInput')?.value || '';
+  const state  = document.getElementById('stateFilter')?.value || '';
+  const tbody  = document.getElementById('propTable');
+  if (!tbody) return;
+  try {
+    const params = new URLSearchParams({ limit: 50 });
+    if (search) params.append('search', search);
+    if (state)  params.append('state',  state);
+    const res = await api('GET', `/api/workflows?${params}`);
+    if (!res.data.length) { tbody.innerHTML = '<tr><td colspan="8" style="text-align:center;color:var(--muted);padding:20px">No proposals found</td></tr>'; return; }
+    tbody.innerHTML = res.data.map(w => `
+      <tr class="clickable" onclick="nav('workflow-detail',{id:'${w.id}'})">
+        <td class="mono" style="font-size:11px">${w.proposal_id}</td>
+        <td style="font-weight:500">${w.proposer_name}</td>
+        <td>${w.age}</td>
+        <td style="color:var(--muted)">${w.product || '—'}</td>
+        <td>₹${fmt(w.sum_insured)}</td>
+        <td>${decisionBadge(w.state)}</td>
+        <td>${w.rule_result?.decision ? decisionBadge(w.rule_result.decision) : '<span class="badge badge-neutral">—</span>'}</td>
+        <td style="color:var(--muted)">${fmtDate(w.created_at)}</td>
+      </tr>`).join('');
+  } catch(e) { tbody.innerHTML = `<tr><td colspan="8" style="color:var(--danger);padding:16px">${e.message}</td></tr>`; }
+}
+
+// ══════════════════════════════════════════
+// NEW PROPOSAL
+// ══════════════════════════════════════════
+function renderNewProposal() {
+  document.getElementById('content').innerHTML = `
+    <div class="card" style="max-width:680px">
+      <div class="card-header"><h3>Create NSTP Proposal</h3></div>
+      <div class="card-body">
+        <div class="form-row">
+          <div class="form-group">
+            <label>Proposer Name *</label>
+            <input class="form-control" id="f_name" placeholder="Full name">
+          </div>
+          <div class="form-group">
+            <label>Proposal ID</label>
+            <input class="form-control" id="f_propid" placeholder="Auto-generated if blank">
+          </div>
+        </div>
+        <div class="form-row cols-3">
+          <div class="form-group">
+            <label>Age *</label>
+            <input class="form-control" id="f_age" type="number" min="1" max="99" placeholder="Years">
+          </div>
+          <div class="form-group">
+            <label>Gender</label>
+            <select class="form-control" id="f_gender">
+              <option value="">Select</option>
+              <option>Male</option><option>Female</option><option>Other</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Policy Term (years)</label>
+            <input class="form-control" id="f_term" type="number" value="1" min="1" max="30">
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>Mobile</label>
+            <input class="form-control" id="f_mobile" placeholder="10-digit mobile">
+          </div>
+          <div class="form-group">
+            <label>Email</label>
+            <input class="form-control" id="f_email" type="email" placeholder="email@example.com">
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>Sum Insured (₹)</label>
+            <input class="form-control" id="f_si" type="number" placeholder="e.g. 500000">
+          </div>
+          <div class="form-group">
+            <label>Product</label>
+            <input class="form-control" id="f_product" placeholder="e.g. Individual Health, Family Floater">
+          </div>
+        </div>
+        <button class="btn btn-primary" onclick="createProposal()">Create Proposal →</button>
+      </div>
+    </div>`;
+}
+
+async function createProposal() {
+  const v = id => document.getElementById(id)?.value?.trim();
+  if (!v('f_name') || !v('f_age')) { toast('Name and Age are required', 'error'); return; }
+  try {
+    const wf = await api('POST', '/api/workflows', {
+      proposer_name: v('f_name'), proposal_id: v('f_propid'),
+      age: Number(v('f_age')), gender: v('f_gender'), mobile: v('f_mobile'), email: v('f_email'),
+      sum_insured: Number(v('f_si')), product: v('f_product'), policy_term: Number(v('f_term')) || 1,
+    });
+    toast('Proposal created', 'success');
+    nav('workflow-detail', { id: wf.id });
+  } catch(e) { toast(e.message, 'error'); }
+}
+
+// ══════════════════════════════════════════
+// WORKFLOW DETAIL
+// ══════════════════════════════════════════
+async function renderWorkflowDetail(id) {
+  const c = document.getElementById('content');
+  c.innerHTML = '<div class="spinner"><div class="spin"></div></div>';
+  try {
+    const wf = await api('GET', `/api/workflows/${id}`);
+    renderWFDetail(wf);
+  } catch(e) { c.innerHTML = `<div class="empty"><div class="ico">⚠</div>${e.message}</div>`; }
+}
+
+function renderWFDetail(wf) {
+  const c = document.getElementById('content');
+  const rr = wf.rule_result;
+  const ex = wf.extracted_data;
+
+  c.innerHTML = `
+  <div style="display:flex;gap:14px;align-items:flex-start">
+    <!-- Left: main -->
+    <div style="flex:1;min-width:0">
+
+      <!-- Proposal header -->
+      <div class="card">
+        <div class="card-body">
+          <div style="display:flex;justify-content:space-between;align-items:flex-start">
+            <div>
+              <div style="font-size:18px;font-weight:600">${wf.proposer_name}</div>
+              <div style="color:var(--muted);font-size:12px;margin-top:4px">
+                ${wf.proposal_id} &nbsp;·&nbsp; Age ${wf.age} &nbsp;·&nbsp; ${wf.gender || '—'} &nbsp;·&nbsp; ${wf.product || '—'}
+              </div>
+              <div style="margin-top:6px">Sum Insured: <strong>₹${fmt(wf.sum_insured)}</strong> &nbsp;·&nbsp; Term: ${wf.policy_term} yr</div>
+            </div>
+            <div style="text-align:right">
+              ${decisionBadge(wf.state)}
+              ${wf.policy_number ? `<div class="mono" style="font-size:11px;color:var(--muted);margin-top:4px">${wf.policy_number}</div>` : ''}
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Decision box -->
+      ${rr ? `
+      <div class="decision-box ${decisionBoxClass(rr.decision)}">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+          <div>
+            <div style="font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:0.8px;margin-bottom:4px">Rule Engine Decision</div>
+            <div class="decision-label">${rr.decision.replace(/_/g,' ').toUpperCase()}</div>
+          </div>
+          <div style="text-align:right">
+            ${rr.loading_pct > 0 ? `<div style="font-size:22px;font-weight:600;font-family:'IBM Plex Mono',monospace">+${rr.loading_pct}%</div><div style="font-size:11px;color:var(--muted)">Premium loading</div>` : ''}
+          </div>
+        </div>
+        <div class="flag-list">
+          ${(rr.reasons||[]).map(f => `<div class="flag-item ${flagClass(f.type)}">
+            <span style="font-size:10px;font-weight:700;text-transform:uppercase;min-width:52px">${f.type}</span>
+            <span>${f.msg}</span>
+          </div>`).join('')}
+        </div>
+        ${rr.exclusions?.length ? `<div style="margin-top:10px;font-size:11px;color:var(--muted)"><strong>Exclusions:</strong> ${rr.exclusions.join(' &nbsp;·&nbsp; ')}</div>` : ''}
+      </div>` : ''}
+
+      <!-- AI Summary -->
+      ${wf.ai_summary ? `
+      <div class="card">
+        <div class="card-header"><h3>AI Underwriting Summary</h3><span style="font-size:10px;color:var(--muted)">Amazon Nova Pro</span></div>
+        <div class="card-body" style="font-size:12px;line-height:1.7;color:var(--muted)">${wf.ai_summary}</div>
+      </div>` : ''}
+
+      <!-- Extracted medical data -->
+      ${ex ? `
+      <div class="card">
+        <div class="card-header"><h3>Extracted Medical Data</h3><span style="font-size:10px;color:var(--muted)">Confidence: ${((ex.extraction_confidence||0)*100).toFixed(0)}%</span></div>
+        <div class="card-body">
+          <div class="med-grid">
+            ${ex.personal ? medCard('Personal', [['Age', ex.personal.age], ['BMI', ex.personal.bmi ? `${ex.personal.bmi} (${ex.personal.bmi_category||''})` : '—'], ['Blood Group', ex.personal.blood_group||'—']]) : ''}
+            ${ex.vitals ? medCard('Vitals', [['BP', ex.vitals.bp_systolic ? `${ex.vitals.bp_systolic}/${ex.vitals.bp_diastolic} mmHg` : '—'], ['Pulse', ex.vitals.pulse_rate ? `${ex.vitals.pulse_rate} bpm` : '—'], ['SpO2', ex.vitals.spo2 ? `${ex.vitals.spo2}%` : '—']]) : ''}
+            ${ex.blood_sugar ? medCard('Blood Sugar', [['Fasting', ex.blood_sugar.fasting_glucose ? `${ex.blood_sugar.fasting_glucose} mg/dL` : '—'], ['HbA1c', ex.blood_sugar.hba1c ? `${ex.blood_sugar.hba1c}%` : '—'], ['Status', ex.blood_sugar.diabetes_status||'—']]) : ''}
+            ${ex.lipid_profile ? medCard('Lipid Profile', [['Total Chol', ex.lipid_profile.total_cholesterol ? `${ex.lipid_profile.total_cholesterol} mg/dL` : '—'], ['HDL', ex.lipid_profile.hdl||'—'], ['LDL', ex.lipid_profile.ldl||'—']]) : ''}
+            ${ex.kidney_function ? medCard('Kidney', [['Creatinine', ex.kidney_function.serum_creatinine ? `${ex.kidney_function.serum_creatinine} mg/dL` : '—'], ['Urea', ex.kidney_function.urea||'—'], ['Status', ex.kidney_function.kidney_status||'—']]) : ''}
+            ${ex.liver_function ? medCard('Liver', [['SGOT', ex.liver_function.sgot||'—'], ['SGPT', ex.liver_function.sgpt||'—'], ['Status', ex.liver_function.liver_status||'—']]) : ''}
+          </div>
+          ${ex.physician_notes ? `<div style="margin-top:12px;padding:10px 12px;background:var(--surface2);border-radius:8px;font-size:11px;color:var(--muted)"><strong style="color:var(--text)">Physician notes:</strong> ${ex.physician_notes}</div>` : ''}
+        </div>
+      </div>` : ''}
+
+      <!-- Documents -->
+      <div class="card">
+        <div class="card-header"><h3>PPHC Documents</h3></div>
+        <div class="card-body">
+          ${wf.documents.length
+            ? wf.documents.map(d => `
+              <div class="doc-item">
+                <span class="doc-icon">${d.mime_type === 'application/pdf' ? '📄' : '🖼'}</span>
+                <div class="doc-info">
+                  <div class="doc-name">${d.original_name}</div>
+                  <div class="doc-meta">${(d.size_bytes/1024).toFixed(1)} KB · ${fmtDate(d.uploaded_at)}</div>
+                </div>
+                <button class="doc-remove" onclick="removeDoc('${wf.id}','${d.id}')">✕</button>
+              </div>`).join('')
+            : '<div style="color:var(--muted);font-size:12px">No documents uploaded yet</div>'}
+          <div style="margin-top:10px">
+            <div class="upload-zone" id="uploadZone" onclick="document.getElementById('fileInput').click()" ondragover="event.preventDefault();this.classList.add('over')" ondragleave="this.classList.remove('over')" ondrop="handleDrop(event,'${wf.id}')">
+              <div style="font-size:24px">⬆</div>
+              <p>Click or drag PPHC PDF / images here</p>
+            </div>
+            <input type="file" id="fileInput" multiple accept=".pdf,.jpg,.jpeg,.png,.tiff" style="display:none" onchange="handleFiles(this.files,'${wf.id}')">
+          </div>
+        </div>
+      </div>
+
+      <!-- Process button -->
+      ${wf.documents.length && !['auto_approved','auto_rejected','counter_offered','referred','uw_reviewing','uw_approved','uw_rejected','policy_issued'].includes(wf.state) ? `
+      <div style="margin-bottom:16px">
+        <div class="form-group">
+          <label>Paste / type document text (optional — if PDF text cannot be auto-extracted)</label>
+          <textarea class="form-control" id="docText" placeholder="Paste the text content of the PPHC report here for AI extraction. Leave blank to use document name as placeholder." rows="5"></textarea>
+        </div>
+        <button class="btn btn-primary" onclick="processWorkflow('${wf.id}')">⚡ Run AI Extraction + Rule Engine</button>
+      </div>` : ''}
+
+      <!-- UW Review -->
+      ${['referred','uw_reviewing'].includes(wf.state) && ['UW Officer','UW Admin','Super Admin'].includes(currentUser?.role) ? `
+      <div class="card">
+        <div class="card-header"><h3>UW Review</h3></div>
+        <div class="card-body">
+          <div class="form-row">
+            <div class="form-group">
+              <label>Decision</label>
+              <select class="form-control" id="uwDecision">
+                <option value="approve">Approve</option>
+                <option value="counter_offer">Counter Offer</option>
+                <option value="reject">Reject</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label>Loading % (override)</label>
+              <input class="form-control" id="uwLoading" type="number" value="${rr?.loading_pct||0}" min="0" max="200">
+            </div>
+          </div>
+          <div class="form-group">
+            <label>UW Notes</label>
+            <textarea class="form-control" id="uwNotes" placeholder="Enter underwriting notes / justification…"></textarea>
+          </div>
+          <button class="btn btn-primary" onclick="submitUWReview('${wf.id}')">Submit UW Decision</button>
+        </div>
+      </div>` : ''}
+
+      <!-- Issue policy button -->
+      ${['auto_approved','uw_approved','counter_offered'].includes(wf.state) && ['UW Admin','Super Admin'].includes(currentUser?.role) ? `
+      <div style="margin-bottom:16px">
+        <button class="btn btn-success" onclick="issuePolicy('${wf.id}')">Issue Policy</button>
+      </div>` : ''}
+
+    </div>
+
+    <!-- Right: timeline + info -->
+    <div style="width:260px;flex-shrink:0">
+      <div class="card">
+        <div class="card-header"><h3>Workflow History</h3></div>
+        <div class="card-body">
+          <div class="timeline">
+            ${(wf.history||[]).map((h,i,arr) => `
+              <div class="tl-item">
+                <div>
+                  <div class="tl-dot ${['auto_approved','uw_approved','policy_issued'].includes(h.state)?'done':['auto_rejected','uw_rejected'].includes(h.state)?'reject':['referred','uw_reviewing'].includes(h.state)?'refer':''}"></div>
+                  ${i < arr.length-1 ? '<div class="tl-line"></div>' : ''}
+                </div>
+                <div class="tl-content">
+                  <div class="tl-state">${h.state.replace(/_/g,' ')}</div>
+                  <div class="tl-meta">${h.actor} · ${fmtDate(h.ts)}</div>
+                  ${h.note ? `<div style="font-size:10px;color:var(--faint);margin-top:1px">${h.note}</div>` : ''}
+                </div>
+              </div>`).join('')}
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header"><h3>Contact</h3></div>
+        <div class="card-body">
+          <div style="font-size:12px;display:flex;flex-direction:column;gap:6px">
+            <div><span style="color:var(--muted)">Mobile:</span> ${wf.mobile||'—'}</div>
+            <div><span style="color:var(--muted)">Email:</span> ${wf.email||'—'}</div>
+          </div>
+        </div>
+      </div>
+
+      ${wf.ai_tokens ? `
+      <div class="card">
+        <div class="card-header"><h3>AI Usage</h3></div>
+        <div class="card-body">
+          <div style="font-size:11px;color:var(--muted)">
+            <div>Input tokens: <span class="mono">${fmt(wf.ai_tokens.input)}</span></div>
+            <div>Output tokens: <span class="mono">${fmt(wf.ai_tokens.output)}</span></div>
+          </div>
+        </div>
+      </div>` : ''}
+    </div>
+  </div>`;
+}
+
+function medCard(title, rows) {
+  return `<div class="med-card">
+    <div class="med-title">${title}</div>
+    ${rows.map(([k,v]) => `<div class="med-row"><span class="med-key">${k}</span><span class="med-val">${v||'—'}</span></div>`).join('')}
+  </div>`;
+}
+
+// ── Document upload ──
+async function handleFiles(files, wfId) {
+  if (!files.length) return;
+  const fd = new FormData();
+  for (const f of files) fd.append('documents', f);
+  try {
+    const r = await fetch(`${API}/api/workflows/${wfId}/documents`, { method:'POST', body: fd, credentials:'include' });
+    const d = await r.json();
+    if (!r.ok) throw new Error(d.error);
+    toast(`${files.length} file(s) uploaded`, 'success');
+    renderWorkflowDetail(wfId);
+  } catch(e) { toast(e.message, 'error'); }
+}
+
+function handleDrop(e, wfId) {
+  e.preventDefault();
+  document.getElementById('uploadZone')?.classList.remove('over');
+  handleFiles(e.dataTransfer.files, wfId);
+}
+
+async function removeDoc(wfId, docId) {
+  try {
+    await api('DELETE', `/api/workflows/${wfId}/documents/${docId}`);
+    toast('Document removed', 'info');
+    renderWorkflowDetail(wfId);
+  } catch(e) { toast(e.message, 'error'); }
+}
+
+// ── Process ──
+async function processWorkflow(wfId) {
+  const docText = document.getElementById('docText')?.value || '';
+  document.getElementById('procOverlay').classList.add('show');
+  document.getElementById('procMsg').textContent = 'Amazon Nova is reading the PPHC report…';
+  try {
+    const wf = await api('POST', `/api/workflows/${wfId}/process`, { document_text: docText });
+    toast('AI extraction complete — decision ready', 'success');
+    renderWFDetail(wf);
+  } catch(e) {
+    toast(e.message, 'error');
+    if (e.message.includes('Processing error')) renderWorkflowDetail(wfId);
+  } finally {
+    document.getElementById('procOverlay').classList.remove('show');
+  }
+}
+
+// ── UW Review ──
+async function submitUWReview(wfId) {
+  const decision    = document.getElementById('uwDecision')?.value;
+  const notes       = document.getElementById('uwNotes')?.value;
+  const loading_pct = Number(document.getElementById('uwLoading')?.value);
+  if (!decision) { toast('Select a decision', 'error'); return; }
+  try {
+    const wf = await api('POST', `/api/workflows/${wfId}/uw-review`, { decision, notes, loading_pct });
+    toast(`UW decision submitted: ${decision}`, 'success');
+    renderWFDetail(wf);
+  } catch(e) { toast(e.message, 'error'); }
+}
+
+// ── Issue Policy ──
+async function issuePolicy(wfId) {
+  try {
+    const wf = await api('POST', `/api/workflows/${wfId}/issue-policy`);
+    toast(`Policy issued: ${wf.policy_number}`, 'success');
+    renderWFDetail(wf);
+  } catch(e) { toast(e.message, 'error'); }
+}
+
+// ══════════════════════════════════════════
+// REFERRED CASES
+// ══════════════════════════════════════════
+function renderReferred() {
+  renderProposals({ state: 'referred' });
+  setTimeout(() => {
+    const sf = document.getElementById('stateFilter');
+    if (sf) { sf.value = 'referred'; loadProposals(); }
+  }, 100);
+}
+
+// ══════════════════════════════════════════
+// UW RULES EDITOR
+// ══════════════════════════════════════════
+async function renderUWRules() {
+  const c = document.getElementById('content');
+  c.innerHTML = '<div class="spinner"><div class="spin"></div></div>';
+  try {
+    const r = await api('GET', '/api/masters/uw-rules');
+    c.innerHTML = `
+    <div class="card" style="max-width:760px">
+      <div class="card-header"><h3>UW Rules Configuration</h3><button class="btn btn-primary btn-sm" onclick="saveRules()">Save Rules</button></div>
+      <div class="card-body">
+        ${rulesSection('Age', 'age', r.age, [['max_insurable','Max insurable age'],['loading_above','Loading threshold (age)'],['loading_pct','Loading % for age']])}
+        ${rulesSection('BMI', 'bmi', r.bmi, [['loading_above','Loading above BMI'],['counter_above','Counter offer above BMI'],['reject_above','Reject above BMI'],['loading_pct','Loading %']])}
+        ${rulesSection('Blood Pressure (Systolic)', 'bp', r.bp, [['loading_systolic','Loading above systolic'],['counter_systolic','Counter above systolic'],['reject_systolic','Reject above systolic'],['counter_diastolic','Counter above diastolic'],['reject_diastolic','Reject above diastolic']])}
+        ${rulesSection('Diabetes (HbA1c %)', 'diabetes', r.diabetes, [['loading_above','Loading above HbA1c'],['counter_above','Counter above HbA1c'],['reject_above','Reject above HbA1c'],['loading_pct','Loading %']])}
+        ${rulesSection('Kidney (Creatinine mg/dL)', 'kidney', r.kidney, [['refer_above','Refer above creatinine']])}
+        ${rulesSection('Lipid / Cholesterol', 'lipid', r.lipid, [['counter_above','Counter above cholesterol'],['reject_above','Reject above cholesterol']])}
+        ${rulesSection('Sum Insured', 'sum_insured', r.sum_insured, [['refer_above','Refer above sum insured (₹)']])}
+      </div>
+    </div>`;
+  } catch(e) { c.innerHTML = `<div class="empty"><div class="ico">⚠</div>${e.message}</div>`; }
+}
+
+function rulesSection(title, key, vals, fields) {
+  return `<div style="margin-bottom:20px">
+    <div style="font-size:11px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:0.8px;margin-bottom:8px">${title}</div>
+    <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px">
+      ${fields.map(([f,label]) => `
+        <div class="form-group" style="margin-bottom:0">
+          <label>${label}</label>
+          <input class="form-control" id="rule_${key}_${f}" type="number" value="${vals?.[f]??''}">
+        </div>`).join('')}
+    </div>
+  </div>`;
+}
+
+async function saveRules() {
+  const keys = { age:['max_insurable','loading_above','loading_pct'], bmi:['loading_above','counter_above','reject_above','loading_pct'], bp:['loading_systolic','counter_systolic','reject_systolic','counter_diastolic','reject_diastolic'], diabetes:['loading_above','counter_above','reject_above','loading_pct'], kidney:['refer_above'], lipid:['counter_above','reject_above'], sum_insured:['refer_above'] };
+  const body = {};
+  for (const [section, fields] of Object.entries(keys)) {
+    body[section] = {};
+    for (const f of fields) {
+      const el = document.getElementById(`rule_${section}_${f}`);
+      if (el) body[section][f] = Number(el.value);
+    }
+  }
+  try {
+    await api('PUT', '/api/masters/uw-rules', body);
+    toast('UW rules saved', 'success');
+  } catch(e) { toast(e.message, 'error'); }
+}
+
+// ── Boot ──
+boot();
+</script>
+</body>
+</html>

@@ -1,0 +1,10 @@
+{
+  "version": "1.0",
+  "age":      { "max_insurable": 65, "loading_above": 45, "loading_pct": 20 },
+  "bmi":      { "loading_above": 27.5, "counter_above": 32.5, "reject_above": 40.0, "loading_pct": 15 },
+  "bp":       { "loading_systolic": 130, "counter_systolic": 160, "reject_systolic": 180, "counter_diastolic": 100, "reject_diastolic": 110 },
+  "diabetes": { "loading_above": 6.5, "counter_above": 9.0, "reject_above": 12.0, "loading_pct": 30 },
+  "kidney":   { "refer_above": 1.5 },
+  "lipid":    { "counter_above": 250, "reject_above": 320 },
+  "sum_insured": { "refer_above": 5000000 }
+}

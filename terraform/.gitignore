@@ -1,0 +1,15 @@
+# Terraform
+terraform.tfvars
+*.tfstate
+*.tfstate.*
+.terraform/
+.terraform.lock.hcl
+*.tfplan
+
+# Node
+node_modules/
+npm-debug.log
+
+# Env
+.env
+.env.*
